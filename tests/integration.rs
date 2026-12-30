@@ -114,7 +114,10 @@ fn assert_build_is_100_percent_fresh(root: &Path, rustflags: Option<&str>) {
             );
         }
     }
-    assert!(saw_artifact, "expected at least one compiler-artifact message");
+    assert!(
+        saw_artifact,
+        "expected at least one compiler-artifact message"
+    );
 }
 
 #[test]
@@ -149,20 +152,30 @@ fn reaps_superseded_unit_hashes_and_incremental_sessions_keeping_latest_build_wa
 
     let debug_dir = tmp.path().join("target/debug");
     let before_fp = count_fingerprint_dirs(&debug_dir);
-    assert!(before_fp >= 6, "expected >=6 fingerprint dirs before reap, got {before_fp}");
+    assert!(
+        before_fp >= 6,
+        "expected >=6 fingerprint dirs before reap, got {before_fp}"
+    );
 
     let out = Command::new(cargo_reap_bin())
         .current_dir(tmp.path())
         .args(["reap", "--keep", "1", "--keep-incremental", "1", "--json"])
         .output()
         .unwrap();
-    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let reports: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let reclaimed = reports[0]["total_bytes_reclaimed"].as_u64().unwrap();
     assert!(reclaimed > 0, "expected positive bytes reclaimed");
 
     let after_fp = count_fingerprint_dirs(&debug_dir);
-    assert_eq!(after_fp, 2, "expected exactly 2 live units (core_lib + app_bin), got {after_fp}");
+    assert_eq!(
+        after_fp, 2,
+        "expected exactly 2 live units (core_lib + app_bin), got {after_fp}"
+    );
 
     // Crucial invariant: the kept latest generation (`--cfg rev3`) MUST stay 100% warm (`fresh: true`)!
     assert_build_is_100_percent_fresh(tmp.path(), Some("--cfg rev3"));
@@ -251,5 +264,10 @@ fn doctor_flags_volatile_compile_time_env_and_exec_mode_sweeps() {
         .find(|f| f["check"].as_str() == Some("volatile-compile-env"))
         .unwrap();
     assert_eq!(volatile["status"].as_str(), Some("warn"));
-    assert!(volatile["summary"].as_str().unwrap().contains("APP_BUILD_TIME"));
+    assert!(
+        volatile["summary"]
+            .as_str()
+            .unwrap()
+            .contains("APP_BUILD_TIME")
+    );
 }

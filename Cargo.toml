@@ -8,6 +8,16 @@ license = "MIT OR Apache-2.0"
 keywords = ["cargo", "gc", "cache", "clean", "target"]
 categories = ["development-tools::cargo-plugins", "command-line-utilities"]
 readme = "README.md"
+repository = "https://github.com/deep-in-sky/cargo-reap"
+homepage = "https://github.com/deep-in-sky/cargo-reap"
+exclude = [".github/"]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }.{ archive-format }"
+bin-dir = "cargo-reap-v{ version }-{ target }/{ bin }{ binary-ext }"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
 
 [[bin]]
 name = "cargo-reap"

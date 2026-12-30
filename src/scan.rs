@@ -27,9 +27,15 @@ struct CargoPackageMinimal {
     name: String,
 }
 
-pub fn resolve_workspace(manifest_path: Option<&Path>, cwd: &Path) -> Result<WorkspaceInfo, String> {
+pub fn resolve_workspace(
+    manifest_path: Option<&Path>,
+    cwd: &Path,
+) -> Result<WorkspaceInfo, String> {
     let mut cmd = Command::new("cargo");
-    cmd.arg("metadata").arg("--no-deps").arg("--format-version").arg("1");
+    cmd.arg("metadata")
+        .arg("--no-deps")
+        .arg("--format-version")
+        .arg("1");
     if let Some(mp) = manifest_path {
         cmd.arg("--manifest-path").arg(mp);
     } else {
@@ -128,9 +134,7 @@ pub fn is_profile_dir_candidate(path: &Path, name: &str) -> bool {
     }
     // Supports both classic Cargo (`<= 1.99`: `.fingerprint/` + `deps/`)
     // and Cargo `1.100+` unified build-dir layout (`build/<pkg>/<16hex>/fingerprint`).
-    path.join(".fingerprint").is_dir()
-        || path.join("deps").is_dir()
-        || path.join("build").is_dir()
+    path.join(".fingerprint").is_dir() || path.join("deps").is_dir() || path.join("build").is_dir()
 }
 
 /// Discovers nested `CARGO_TARGET_DIR` roots placed inside a parent `target/` directory

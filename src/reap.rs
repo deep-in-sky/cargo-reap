@@ -140,7 +140,6 @@ fn reap_single_target_root(
     cfg: &ReapConfig,
     collect_paths: bool,
 ) -> Result<WorkspaceReapReport, String> {
-
     if !cfg.dry_run {
         persist_workspace_members(target_dir, member_names);
     }
@@ -630,10 +629,7 @@ fn sweep_single_profile(
             let Some((crate_stem, _svh)) = dname.rsplit_once('-') else {
                 continue;
             };
-            let mut newest_ts = entry
-                .metadata()
-                .map(|m| mtime_unix_secs(&m))
-                .unwrap_or(0);
+            let mut newest_ts = entry.metadata().map(|m| mtime_unix_secs(&m)).unwrap_or(0);
             let mut sessions = Vec::new();
             let mut actively_locked = false;
             if let Ok(s_rd) = fs::read_dir(&path) {

@@ -6,6 +6,7 @@ use std::process::Command;
 #[cfg(unix)]
 use std::process::Stdio;
 
+use crate::lock::is_existing_lock_held;
 use crate::reap::{ReapConfig, reap_target_dir};
 use crate::scan::{is_unit_hash, mtime_unix_secs, now_unix_secs};
 
@@ -30,10 +31,7 @@ fn resolve_profile_from_out_dir(od: &Path) -> Option<(PathBuf, Option<String>)> 
         let unit_dir = od.parent()?;
         let hash_candidate = unit_dir.file_name().and_then(|n| n.to_str())?;
         // On Windows Cargo 1.100+ may format `build\pkg/16hex\out`; handle embedded `/` safely.
-        let clean_hash = hash_candidate
-            .rsplit('/')
-            .next()
-            .unwrap_or(hash_candidate);
+        let clean_hash = hash_candidate.rsplit('/').next().unwrap_or(hash_candidate);
         if is_unit_hash(clean_hash) {
             let mut cur = unit_dir.parent();
             while let Some(dir) = cur {
@@ -129,7 +127,11 @@ fn observe_and_maybe_spawn_bg(args: &[OsString]) {
                 .map(|s| s.lines().any(|l| l.trim() == pkg_name))
                 .unwrap_or(false);
             if !already_listed {
-                if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&prim_path) {
+                if let Ok(mut f) = OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(&prim_path)
+                {
                     let _ = writeln!(f, "{pkg_name}");
                 }
             }
@@ -146,6 +148,9 @@ fn observe_and_maybe_spawn_bg(args: &[OsString]) {
         .map(|m| mtime_unix_secs(&m))
         .unwrap_or(0);
     if now.saturating_sub(last_stamp) < interval {
+        return;
+    }
+    if is_existing_lock_held(&reap_dir.join("worker.lock")) {
         return;
     }
     let _ = fs::write(&stamp_path, now.to_string());
@@ -276,7 +281,27 @@ fn exec_compiler(rustc: OsString, args: Vec<OsString>) -> i32 {
     }
 }
 
+#[cfg(unix)]
+fn close_inherited_extra_fds() {
+    // Cargo's GNU Make jobserver passes open pipe FDs (without FD_CLOEXEC) to RUSTC_WRAPPER.
+    // Close all non-stdio FDs >= 3 in the detached reaper before waiting on `.cargo-lock`.
+    let max_fd = unsafe { libc::sysconf(libc::_SC_OPEN_MAX) };
+    let limit = if max_fd > 3 && max_fd <= 4096 {
+        max_fd as i32
+    } else {
+        1024
+    };
+    for fd in 3..limit {
+        unsafe {
+            let _ = libc::close(fd);
+        }
+    }
+}
+
 pub fn run_background_worker(profile_dir: &Path) -> Result<(), String> {
+    #[cfg(unix)]
+    close_inherited_extra_fds();
+
     let Some(parent) = profile_dir.parent() else {
         return Ok(());
     };

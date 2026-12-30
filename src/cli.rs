@@ -9,9 +9,7 @@ pub enum Invocation {
         args: Vec<OsString>,
     },
     /// Internal detached background worker spawned by `RustcWrapper`
-    BackgroundWorker {
-        profile_dir: PathBuf,
-    },
+    BackgroundWorker { profile_dir: PathBuf },
     /// User-facing CLI: `cargo reap ...` or `cargo-reap ...`
     Cli(CliCommand),
 }
@@ -173,7 +171,9 @@ fn parse_hook_args(args: &[String]) -> Result<CliCommand, String> {
         None | Some("status") => Ok(CliCommand::Hook(HookAction::Status)),
         Some("print") => Ok(CliCommand::Hook(HookAction::Print)),
         Some("-h" | "--help") => Ok(CliCommand::Help),
-        Some(other) => Err(format!("unknown hook subcommand: {other} (expected 'status' or 'print')")),
+        Some(other) => Err(format!(
+            "unknown hook subcommand: {other} (expected 'status' or 'print')"
+        )),
     }
 }
 
@@ -195,7 +195,10 @@ fn parse_exec_args(args: &[String]) -> Result<CliCommand, String> {
     }
     let cargo_args = args[idx..].to_vec();
     if cargo_args.is_empty() {
-        return Err("cargo reap exec requires cargo arguments (e.g. `cargo reap exec -- build --release`)".to_owned());
+        return Err(
+            "cargo reap exec requires cargo arguments (e.g. `cargo reap exec -- build --release`)"
+                .to_owned(),
+        );
     }
     Ok(CliCommand::Exec {
         dry_run,
@@ -228,7 +231,9 @@ fn parse_reap_args(args: &[String]) -> Result<CliCommand, String> {
             "--keep" => {
                 i += 1;
                 let val = args.get(i).ok_or("--keep requires a positive integer")?;
-                let n: usize = val.parse().map_err(|_| format!("invalid --keep value: {val}"))?;
+                let n: usize = val
+                    .parse()
+                    .map_err(|_| format!("invalid --keep value: {val}"))?;
                 if n == 0 {
                     return Err("--keep must be >= 1".to_owned());
                 }
@@ -236,7 +241,9 @@ fn parse_reap_args(args: &[String]) -> Result<CliCommand, String> {
             }
             "--keep-incremental" => {
                 i += 1;
-                let val = args.get(i).ok_or("--keep-incremental requires an integer")?;
+                let val = args
+                    .get(i)
+                    .ok_or("--keep-incremental requires an integer")?;
                 let n: usize = val
                     .parse()
                     .map_err(|_| format!("invalid --keep-incremental value: {val}"))?;

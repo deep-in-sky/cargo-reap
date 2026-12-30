@@ -54,7 +54,12 @@ fn execute_cli(cmd: CliCommand) -> Result<i32, String> {
             match action {
                 HookAction::Status => {
                     let f = inspect_hook_status(&cwd);
-                    println!("[{}] {}: {}", f.status.to_ascii_uppercase(), f.check, f.summary);
+                    println!(
+                        "[{}] {}: {}",
+                        f.status.to_ascii_uppercase(),
+                        f.check,
+                        f.summary
+                    );
                     if let Some(rem) = f.remediation {
                         println!("  -> {rem}");
                     }
@@ -73,7 +78,10 @@ rustc-wrapper = \"cargo-reap\"\n\
             }
             Ok(0)
         }
-        CliCommand::Doctor(DoctorOptions { manifest_path, json }) => {
+        CliCommand::Doctor(DoctorOptions {
+            manifest_path,
+            json,
+        }) => {
             let ws = resolve_workspace(manifest_path.as_deref(), &cwd)?;
             let rep = run_doctor(&ws)?;
             if json {
@@ -103,7 +111,10 @@ rustc-wrapper = \"cargo-reap\"\n\
             }
             Ok(0)
         }
-        CliCommand::Exec { dry_run, cargo_args } => {
+        CliCommand::Exec {
+            dry_run,
+            cargo_args,
+        } => {
             let ws = resolve_workspace(None, &cwd)?;
             let outcome = run_traced_cargo(&cargo_args, &cwd)?;
             if outcome.exit_code != 0 {
@@ -190,7 +201,11 @@ fn run_reap_command(opts: ReapOptions, cwd: &Path) -> Result<i32, String> {
             serde_json::to_string_pretty(&reports).map_err(|e| e.to_string())?
         );
     } else {
-        let action_word = if opts.dry_run { "Would reclaim" } else { "Reclaimed" };
+        let action_word = if opts.dry_run {
+            "Would reclaim"
+        } else {
+            "Reclaimed"
+        };
         for rep in &reports {
             if rep.total_bytes_reclaimed > 0 || opts.verbose {
                 println!("==> {}", rep.target_dir);

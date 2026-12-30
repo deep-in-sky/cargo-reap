@@ -97,7 +97,8 @@ pub fn run_doctor(ws: &WorkspaceInfo) -> Result<DoctorReport, String> {
     }
 
     // Finding 2: macOS unpacked `.rcgu.o` DWARF scatter
-    let root_manifest_str = fs::read_to_string(ws.workspace_root.join("Cargo.toml")).unwrap_or_default();
+    let root_manifest_str =
+        fs::read_to_string(ws.workspace_root.join("Cargo.toml")).unwrap_or_default();
     let has_packed_cfg = root_manifest_str.contains("split-debuginfo");
     if rcgu_count > 1000 || (cfg!(target_os = "macos") && !has_packed_cfg) {
         findings.push(DoctorFinding {
@@ -167,7 +168,8 @@ pub fn run_doctor(ws: &WorkspaceInfo) -> Result<DoctorReport, String> {
         findings.push(DoctorFinding {
             check: "fingerprint-thrashing".to_owned(),
             status: "ok",
-            summary: "No multi-fingerprint slot thrashing detected across workspace crates".to_owned(),
+            summary: "No multi-fingerprint slot thrashing detected across workspace crates"
+                .to_owned(),
             remediation: None,
         });
     }
@@ -209,7 +211,11 @@ fn detect_fingerprint_thrashing(
                 continue;
             }
             *counts
-                .entry((u.slot.pkg_stem, u.slot.role_signature, u.slot.has_codegen_artifact))
+                .entry((
+                    u.slot.pkg_stem,
+                    u.slot.role_signature,
+                    u.slot.has_codegen_artifact,
+                ))
                 .or_insert(0) += 1;
         }
         for ((pkg, role, _), cnt) in counts {
@@ -276,6 +282,9 @@ fn walk_rs_for_volatile_env(root: &Path, dir: &Path, hits: &mut Vec<String>) {
                 }
                 for marker in ["option_env!(\"", "env!(\"", "rerun-if-env-changed="] {
                     if let Some(pos) = trimmed.find(marker) {
+                        if marker == "env!(\"" && trimmed[..pos].ends_with("option_") {
+                            continue;
+                        }
                         let after = &trimmed[pos + marker.len()..];
                         let end = after
                             .find(|c: char| c == '"' || c.is_whitespace() || c == ')')
@@ -283,7 +292,10 @@ fn walk_rs_for_volatile_env(root: &Path, dir: &Path, hits: &mut Vec<String>) {
                         let var_name = &after[..end];
                         if is_volatile_var_name(var_name) {
                             let rel = path.strip_prefix(root).unwrap_or(&path);
-                            hits.push(format!("{}:{} ({var_name})", rel.display(), idx + 1));
+                            let entry = format!("{}:{} ({var_name})", rel.display(), idx + 1);
+                            if !hits.contains(&entry) {
+                                hits.push(entry);
+                            }
                         }
                     }
                 }
